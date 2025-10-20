@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Blockchain Passwordless Login</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background-color: #f0f2f5;
+    }
+    .container {
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+      width: 350px;
+    }
+    input {
+      width: 100%;
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+    button {
+      width: 100%;
+      padding: 10px;
+      background-color: #4CAF50;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    button:hover {
+      background-color: #45a049;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Blockchain Passwordless Login</h2>
+    <input type="text" id="username" placeholder="Username (Ethereum address)" />
+    <input type="password" id="privateKey" placeholder="Private Key" />
+    <button id="loginBtn">Login</button>
+  </div>
+
+  <!-- Load ethers.js library -->
+  <!-- Ethers.js v5 -->
+  <script src="https://unpkg.com/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+
+
+
+  <!-- Make sure script runs after ethers is loaded -->
+  <script>
+    window.addEventListener('load', () => {
+      const loginBtn = document.getElementById("loginBtn");
+
+      loginBtn.addEventListener("click", async () => {
+        const userAddress = document.getElementById("username").value;
+        const privateKey = document.getElementById("privateKey").value;
+
+        if (!userAddress || !privateKey) {
+          alert("Please enter both address and private key.");
+          return;
+        }
+
+        try {
+          // Get challenge from server
+          const challengeRes = await fetch(`/challenge/${userAddress}`);
+          const { challenge } = await challengeRes.json();
+
+          // Sign challenge with wallet
+          const wallet = new ethers.Wallet(privateKey);
+          const signature = await wallet.signMessage(challenge);
+
+          // Send signature for verification
+          const verifyRes = await fetch("/verify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ userAddress, signature, challenge })
+          });
+
+          const result = await verifyRes.json();
+          alert(result.msg);
+
+        } catch (err) {
+          console.error(err);
+          alert("Error during login. Check console for details.");
+        }
+      });
+    });
+  </script>
+</body>
+</html>
